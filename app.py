@@ -7,7 +7,10 @@ from core.data_loader import (
 )
 
 from core.profiler import render_profile
-
+from core.cleaning_recommender import (
+    render_recommendations
+)
+from core.cleaner import render_cleaning
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -39,6 +42,8 @@ with st.sidebar:
     st.success("Phase 2: Data Ingestion")
 
     st.info("Phase 3: Data Profiling")
+
+    st.info("Phase 4: Intelligent Data Cleaning")
 
     st.divider()
 
@@ -267,10 +272,26 @@ if uploaded_file is not None:
             "Data profiling completed successfully!"
         )
 
+        st.divider()
 
-    # ======================================
-    # ERROR HANDLING
-    # ======================================
+        # ==================================
+        # PHASE 4 - INTELLIGENT DATA CLEANING
+        # ==================================
+
+        with st.spinner(
+            "Generating cleaning recommendations..."
+        ):
+
+            render_recommendations(df)
+
+        st.divider()
+
+        # Cleaning execution
+
+        cleaned_df = render_cleaning(
+            df,
+            metadata
+        )
 
     except ValueError as error:
 
@@ -283,7 +304,19 @@ if uploaded_file is not None:
         st.error(
             f"Unable to process dataset: {error}"
         )
+    # ======================================
+    # ERROR HANDLING
+    # ======================================
 
+    except ValueError as error:
+
+        st.error(
+            f"Validation Error: {error}"
+        )
+
+    except Exception as error:
+
+        st.exception(error)
 
 # ==========================================
 # WHEN NO DATASET IS UPLOADED

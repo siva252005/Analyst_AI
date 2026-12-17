@@ -20,7 +20,7 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Current release — Phase 3.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
+**Current release — Phase 4.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
 
 The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. AI planning and independent result verification are planned features.
 
@@ -117,6 +117,31 @@ The Customers sheet contains text only, so the numeric summary is skipped. The S
 - Counts every extra copy of an identical full row. Repeated IDs alone do not establish duplicate rows.
 - Calculates numeric summaries, flags potential outliers and exports a JSON report containing the summary, column profiles, numeric results, rules and source metadata.
 
+### Phase 4 — Intelligent data cleaning
+
+Rule-based recommendations flag issues such as missing values, extra duplicate rows, empty or constant columns, whitespace and potential outliers. Choose what to change and review a preview before approving a separate copy.
+
+1. Upload [sales.csv](tests/fixtures/sales.csv). Select **Remove exact duplicate rows** and drop **Notes**.
+2. Edit **City**, choose **Custom** for missing values and enter **Unknown**. Keep Sales and Channel unchanged.
+3. Select **Approve and apply to a copy**. Review the results and download the approved data or report.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Rows | 8 | 7 |
+| Columns | 5 | 4 |
+| Missing cells | 9 | 0 |
+| Extra duplicate rows | 1 | 0 |
+| Potential numeric outliers | 1 | 1 |
+| Quality score | 80.5 | 100 |
+
+The score rose **19.5 points**, a **24.22% relative increase** (point difference divided by the original score). If the original score is zero, the relative change is undefined. The sale of 500 remains flagged. A perfect completeness and uniqueness score cannot establish accuracy.
+
+**Cleaning controls.** Remove exact duplicate rows, drop selected columns, trim text, convert text to numbers or ISO dates, fill missing values with a single mode, mean, median or custom value where supported, and keep, cap or remove potential outliers. Operations run in selection order after duplicate and column removal. Each new preview starts from the original table.
+
+**Approval and history.** Changing the plan invalidates the current approval and hides the downloads until a new copy is approved. The JSON report includes the original source metadata, before and after metrics, UTC approval times and action summaries for the current workbook sheet or CSV. History is session-only. Download it before resetting, changing sources or closing the session. Reports can include sensitive replacement values.
+
+**Exports.** Cleaned CSV and Excel contain the approved table only, without the Pandas index. CSV prefixes formula-like text with an apostrophe to reduce spreadsheet interpretation. Excel stores these values as literal text. The exported workbook contains one cleaned sheet. The original file stays unchanged.
+
 ## How the calculations work
 
 ### Quality score
@@ -161,17 +186,23 @@ flowchart TD
     I --> K[Display profile]
     I --> L[JSON export]
     J --> L
+    I --> M[Review cleaning suggestions]
+    M --> N[Preview changes]
+    N --> O{Approved?}
+    O -->|Revise| M
+    O -->|Yes| P[Compare original and copy]
+    P --> Q[Download data and history]
 ```
 
 ## Tests
 
-Run the nine profiling tests from the project root with the virtual environment active.
+Run nine profiling and six cleaning tests from the project root with the virtual environment active.
 
 ```bash
-python -m unittest discover -s tests -p "test_profiler.py" -v
+python -m unittest discover -s tests -v
 ```
 
-The tests cover scoring, column classification, descriptive statistics, text-only and small tables, zero IQR, empty input, special data types and preservation of the input DataFrame. Worksheet switching and browser downloads are separate manual checks.
+The tests cover scoring, column classification, descriptive statistics, text-only and small tables, zero IQR, empty input, special data types and preservation of the input DataFrame. Cleaning tests cover approvals, history, reset, outliers, and reopening exported data. Worksheet switching and saving downloads in a browser are separate manual checks.
 
 | Synthetic dataset | Expected behavior |
 |---|---|
@@ -187,6 +218,10 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [app.py](app.py) | Streamlit upload, preview, worksheet selection and profile display |
 | [core/data_loader.py](core/data_loader.py) | File checks, CSV decoding, OpenPyXL workbook reading and SHA-256 hashing |
 | [core/profiler.py](core/profiler.py) | Pandas and NumPy calculations, report display and JSON export |
+| [core/cleaning_recommender.py](core/cleaning_recommender.py) | Rule-based suggestions and priority filters |
+| [core/cleaner.py](core/cleaner.py) | Preview, approval and session history |
+| [core/cleaning_report.py](core/cleaning_report.py) | Quality comparison and CSV, XLSX and JSON exports |
+| [tests/test_cleaning.py](tests/test_cleaning.py) | Cleaning and export checks |
 | [tests/test_profiler.py](tests/test_profiler.py) | Automated checks using Python unittest |
 | [tests/fixtures/](tests/fixtures/) | Synthetic CSV samples |
 | [requirements.txt](requirements.txt) | Python dependencies |
@@ -206,8 +241,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 1 | Project setup | ✅ Completed |
 | 2 | Advanced data ingestion | ✅ Completed |
 | 3 | Automated data profiling | ✅ Completed |
-| 4 | Intelligent data cleaning with approval and change history | Next |
-| 5 | Exploratory data analysis | Planned |
+| 4 | Intelligent data cleaning with approval and change history | ✅ Completed |
+| 5 | Exploratory data analysis | Next |
 | 6 | Business KPIs and SQL analytics | Planned |
 | 7 | Large language model integration | Planned |
 | 8 | Agent orchestration | Planned |
