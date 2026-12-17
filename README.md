@@ -1,278 +1,242 @@
-
 <div align="center">
 
 # 📊 AnalystAI
 
-### Self-Verifying AI Agent for Automated Data Analytics
-### and Business Intelligence
+### A self-verifying AI agent for data analytics and business intelligence
 
-Calculate • Verify • Explain • Visualize • Provide Evidence
+**Calculate · Verify · Explain · Visualize · Provide evidence**
 
-![Status](https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge)
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Status](https://img.shields.io/badge/Status-In_development-orange?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
+
+[Quick start](#quick-start) · [Example results](#example-results) · [Excel walkthrough](#excel-walkthrough) · [Tests](#tests) · [Roadmap](#roadmap)
 
 </div>
 
----
+## Overview
 
-## 📌 Project Overview
+AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-AnalystAI is a proposed self-verifying AI data analyst
-agent designed to automate routine junior data analyst
-responsibilities.
+**Current release — Phase 3.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
 
-The system aims to transform raw structured datasets
-into verified analytical results, interactive
-visualizations, business insights and supporting
-evidence.
+The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. AI planning and independent result verification are planned features.
 
-The project combines deterministic Python and SQL
-analytics with planned large language model
-integration and agent orchestration.
+## Quick start
 
-## 🎯 Project Objectives
-
-- Automate data ingestion and profiling.
-- Identify and handle data quality issues.
-- Perform exploratory data analysis.
-- Calculate business KPIs using analytical tools.
-- Verify analytical results independently.
-- Generate interactive dashboards.
-- Produce evidence-backed business insights.
-- Generate downloadable analytical reports.
-
-## 🚧 Development Status
-
-The project is currently under active development.
-
-| Phase | Implementation | Status |
-|---|---|---|
-| 1 | Project Setup | ✅ Completed |
-| 2 | Advanced Data Ingestion | ✅ Completed |
-| 3 | Data Profiling | ⏳ Pending |
-| 4 | Intelligent Data Cleaning | ⏳ Pending |
-| 5 | Automated EDA | ⏳ Pending |
-| 6 | Business Analytics Engine | ⏳ Pending |
-| 7 | LLM Integration | ⏳ Pending |
-| 8 | Agent Orchestration | ⏳ Pending |
-| 9 | Self-Verification Engine | ⏳ Pending |
-| 10 | Visualization & Dashboard | ⏳ Pending |
-| 11 | Business Insight Generation | ⏳ Pending |
-| 12 | Report Generation | ⏳ Pending |
-| 13 | Testing & Evaluation | ⏳ Pending |
-| 14 | Deployment & Documentation | ⏳ Pending |
-
-## ✨ Implemented Features
-
-### Phase 1 — Project Setup
-
-- Modular Python application architecture.
-- Streamlit user interface.
-- CSV and Excel file upload.
-- Dataset preview.
-- Row and column count.
-- Missing value count.
-- Column data type inspection.
-
-### Phase 2 — Advanced Data Ingestion
-
-- CSV and XLSX file validation.
-- File size restriction of 50 MB.
-- Empty file and empty dataset detection.
-- CSV encoding fallback mechanism.
-- Multiple Excel worksheet support.
-- Dataset metadata extraction.
-- Configurable dataset preview.
-- SHA-256 file fingerprint generation.
-- Improved exception handling.
-
-## 🏗️ Current System Architecture
-
-```mermaid
-flowchart TD
-    A[User Upload] --> B[Streamlit Interface]
-    B --> C[File Validation]
-    C --> D{File Format}
-    D -->|CSV| E[CSV Encoding Fallback]
-    D -->|XLSX| F[Excel Worksheet Selection]
-    E --> G[Dataset Validation]
-    F --> G
-    G --> H[Metadata Extraction]
-    G --> I[SHA-256 Fingerprint]
-    H --> J[Dataset Overview]
-    I --> J
-    J --> K[DataFrame Preview]
-```
-
-## 🤖 Proposed AI Architecture
-
-```mermaid
-flowchart TD
-    A[Structured Dataset] --> B[Data Ingestion]
-    B --> C[Data Profiling]
-    C --> D[Data Cleaning]
-    D --> E[AI Planner]
-    E --> F[Python and SQL Tools]
-    F --> G[Self-Verification Engine]
-    G --> H{Result Valid}
-    H -->|No| E
-    H -->|Yes| I[Visualization]
-    I --> J[Evidence-Backed Insights]
-    J --> K[Analytical Report]
-```
-
-The proposed AI architecture represents planned
-functionality. LLM integration and autonomous
-agent execution have not yet been implemented.
-
-## 🛠️ Current Technology Stack
-
-| Category | Technology |
-|---|---|
-| Programming | Python |
-| Data Processing | Pandas, NumPy |
-| Excel Processing | OpenPyXL |
-| User Interface | Streamlit |
-| File Integrity | SHA-256, hashlib |
-| File Handling | pathlib, io |
-| Version Control | Git, GitHub |
-
-## 📂 Project Structure
-
-```text
-AnalystAI/
-│
-├── core/
-│   ├── __init__.py
-│   └── data_loader.py
-│
-├── data/
-├── docs/
-├── reports/
-├── tests/
-│
-├── app.py
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
-
-## 🔍 Data Ingestion Engine
-
-The ingestion engine validates and loads
-structured datasets before further analysis.
-
-| Function | Responsibility |
-|---|---|
-| validate_file | Validate file format and size |
-| generate_file_hash | Generate SHA-256 fingerprint |
-| get_excel_sheets | Retrieve worksheet names |
-| read_csv_file | Read CSV using encoding fallback |
-| load_dataset | Load data and extract metadata |
-
-## 🔐 Data Integrity
-
-Each uploaded file is assigned a SHA-256
-fingerprint.
-
-This fingerprint supports future traceability by
-identifying the original file used during analysis.
-
-For Excel files, the selected worksheet is recorded
-alongside the file fingerprint.
-
-File hashing establishes source identity but does
-not independently verify data accuracy.
-
-## 🚀 Installation and Setup
-
-### Create a virtual environment
+### 1. Get the project
 
 ```bash
+git clone https://github.com/siva252005/Analyst_AI.git
+cd Analyst_AI
 python -m venv .venv
 ```
 
-### Activate the environment
+If you already have a local copy, open the project folder and use its existing virtual environment.
 
-Windows:
+### 2. Activate the environment
 
-```bash
+**Windows Command Prompt**
+
+```cmd
 .venv\Scripts\activate
 ```
 
-Linux / macOS:
+**Linux or macOS**
 
 ```bash
 source .venv/bin/activate
 ```
 
-### Install dependencies
+### 3. Install dependencies and launch
 
 ```bash
-pip install -r requirements.txt
-```
-
-### Run the application
-
-```bash
+python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open:
+Open [localhost:8501](http://localhost:8501) or the local URL printed in the terminal. Upload [sales.csv](tests/fixtures/sales.csv) for a first run. Select **5** preview rows and confirm that the profile still covers all **8** records.
 
-http://localhost:8501
+## Example results
 
-## 📊 Supported Data Sources
+The synthetic sales sample contains a repeated order, a missing city and an empty notes column.
 
-| Source | Status |
+| Check | Result | What to investigate |
+|---|---:|---|
+| Table size | 8 rows × 5 columns | The header is excluded from the row count. |
+| Missing cells | 9 | One City value and all eight Notes values are missing. |
+| Extra duplicate rows | 1 | Order D appears twice with the same values. |
+| Constant columns | 1 | Every Channel value is Online. |
+| Empty columns | 1 | Notes has no observed values. |
+| Mean and median sales | 93.75 and 40 | The large order raises the mean. |
+| Potential outliers | 1 | Sales of 500 exceed the upper limit of 90. |
+| Quality score | **80.5 / 100** | Completeness is 77.5% and row uniqueness is 87.5%. |
+
+A large sale could be legitimate. The profiler flags it for review and keeps it in the statistics.
+
+## Excel walkthrough
+
+An Excel workbook is one file containing one or more worksheets. AnalystAI profiles **one selected worksheet at a time**. It does not combine worksheets.
+
+1. Upload a local `.xlsx` workbook. The **Select an Excel worksheet** dropdown appears.
+2. Choose a sheet and check the row count, columns and profile.
+3. Expand **View complete file metadata** to see `sheet_name` and `file_hash`.
+4. Switch sheets. The selected name and profile change. The SHA-256 remains the same because it covers the entire uploaded workbook.
+5. Use **Download profile (JSON)** to save the selected sheet's results. Rename the download before exporting another sheet.
+
+The optional Phase 2 test workbook, `02_multi_sheet.xlsx`, has these expected results. It is a local test file and is not required to run the app.
+
+| Worksheet | Rows | Columns | Missing cells | Expected result |
+|---|---:|---:|---:|---|
+| Sales | 25 | 5 | 2 | Score **98.88**. ORD-007 lacks Sales and ORD-012 lacks Quantity. |
+| Customers | 4 | 3 | 1 | Score **94.17**. Customer C003 lacks Region. |
+| Empty_Sheet | 0 | 5 headers | — | Validation stops before profiling because there are no data rows. |
+
+The Customers sheet contains text only, so the numeric summary is skipped. The Sales worksheet and the eight-row CSV example are separate datasets.
+
+## Implemented features
+
+### Phase 1 — Application foundation
+
+- Modular Streamlit interface with CSV and Excel uploads.
+- Dataset preview, row and column counts, missing cell count and Pandas data types.
+
+### Phase 2 — Data ingestion and traceability
+
+- Accepts `.csv` and `.xlsx` files up to 50 MiB (52,428,800 bytes).
+- Rejects zero-byte uploads and tables without data rows.
+- Tries UTF-8 with optional BOM, UTF-8, CP1252 and Latin-1 for CSV input. A successful fallback can still misread characters, so check the preview.
+- Records file metadata, the selected worksheet or CSV decoder, and a SHA-256 fingerprint of the original bytes.
+
+### Phase 3 — Automated profiling
+
+- Reports missing counts, percentages and distinct non-missing values for each column.
+- Classifies columns as numeric, categorical/text, Boolean, datetime or empty.
+- Counts every extra copy of an identical full row. Repeated IDs alone do not establish duplicate rows.
+- Calculates numeric summaries, flags potential outliers and exports a JSON report containing the summary, column profiles, numeric results, rules and source metadata.
+
+## How the calculations work
+
+### Quality score
+
+The project gives completeness a 70% weight and full-row uniqueness a 30% weight. These are design choices for this prototype.
+
+| Component | Calculation | Sales CSV example |
+|---|---|---|
+| Completeness | 100 × (1 − missing cells / total cells) | 100 × (1 − 9/40) = 77.5% |
+| Uniqueness | 100 × (1 − extra duplicate rows / total rows) | 100 × (1 − 1/8) = 87.5% |
+| Score | 0.70 × completeness + 0.30 × uniqueness | **80.5** |
+
+The calculation uses unrounded proportions and rounds the final score to two decimals. A table can score 100 and still contain outliers or incorrect entries.
+
+### Numeric statistics and outliers
+
+The profiler uses finite values for the minimum, maximum, mean, median, quartiles and sample standard deviation. It reports infinite values separately. With at least four finite values, it computes the interquartile range (IQR).
+
+```text
+IQR         = Q3 − Q1
+Lower limit = Q1 − 1.5 × IQR
+Upper limit = Q3 + 1.5 × IQR
+```
+
+Values strictly outside the limits are flagged. For the sample sales CSV, Q1 is 27.5 and Q3 is 52.5. The limits are −10 and 90. A blank outlier count indicates a skipped check. Zero means the check ran and found no outliers.
+
+## Current architecture
+
+```mermaid
+flowchart TD
+    A[Upload file] --> B{Validate size and format}
+    B -->|CSV| C[Try text encodings]
+    B -->|XLSX| D[Select worksheet]
+    B -->|Invalid| E[Show error]
+    C --> F{Data rows available?}
+    D --> F
+    F -->|No| E
+    F -->|Yes| G[Full DataFrame]
+    G --> H[Preview selected rows]
+    G --> I[Profile all rows]
+    G --> J[Metadata and file hash]
+    I --> K[Display profile]
+    I --> L[JSON export]
+    J --> L
+```
+
+## Tests
+
+Run the nine profiling tests from the project root with the virtual environment active.
+
+```bash
+python -m unittest discover -s tests -p "test_profiler.py" -v
+```
+
+The tests cover scoring, column classification, descriptive statistics, text-only and small tables, zero IQR, empty input, special data types and preservation of the input DataFrame. Worksheet switching and browser downloads are separate manual checks.
+
+| Synthetic dataset | Expected behavior |
 |---|---|
-| CSV | Supported |
-| Excel (.xlsx) | Supported |
-| SQL Databases | Planned |
-| API Data | Future enhancement |
+| [sales.csv](tests/fixtures/sales.csv) | Score 80.5, nine missing cells and one extra duplicate |
+| [text.csv](tests/fixtures/text.csv) | Text profile without a numeric summary |
+| [small.csv](tests/fixtures/small.csv) | Mean price of 18 and no outlier check |
+| [flat.csv](tests/fixtures/flat.csv) | Zero IQR and one flagged value of 1,000 despite a score of 100 |
 
-## 🔮 Upcoming Development
+## Project structure and tools
 
-- Advanced automated data profiling.
-- Data cleaning with audit trails.
-- Exploratory data analysis.
-- Business KPI calculation.
-- LLM tool calling.
-- Agent orchestration.
-- Independent numerical verification.
-- Interactive dashboard generation.
-- Evidence-backed business reporting.
+| File | Responsibility |
+|---|---|
+| [app.py](app.py) | Streamlit upload, preview, worksheet selection and profile display |
+| [core/data_loader.py](core/data_loader.py) | File checks, CSV decoding, OpenPyXL workbook reading and SHA-256 hashing |
+| [core/profiler.py](core/profiler.py) | Pandas and NumPy calculations, report display and JSON export |
+| [tests/test_profiler.py](tests/test_profiler.py) | Automated checks using Python unittest |
+| [tests/fixtures/](tests/fixtures/) | Synthetic CSV samples |
+| [requirements.txt](requirements.txt) | Python dependencies |
+| [.gitignore](.gitignore) | Git exclusions for local data, environments and generated files |
 
-## 👨‍💻 Author
+## Interpretation limits
 
-<div align="center">
+- Missing values follow Pandas parsing rules. Whitespace can remain a text value.
+- One distinct non-missing value indicates a constant column. Zero indicates an empty column.
+- Dates loaded as strings remain text, and numeric identifiers may appear in the statistical summary.
+- A matching file fingerprint links reports to the same input bytes. It cannot establish that the records or business assumptions are correct.
 
-### Siva S
+## Roadmap
 
-**Aspiring Data Analyst | Business Intelligence Enthusiast**
+| Phase | Module | Status |
+|---:|---|---|
+| 1 | Project setup | ✅ Completed |
+| 2 | Advanced data ingestion | ✅ Completed |
+| 3 | Automated data profiling | ✅ Completed |
+| 4 | Intelligent data cleaning with approval and change history | Next |
+| 5 | Exploratory data analysis | Planned |
+| 6 | Business KPIs and SQL analytics | Planned |
+| 7 | Large language model integration | Planned |
+| 8 | Agent orchestration | Planned |
+| 9 | Independent calculation and evidence checks | Planned |
+| 10 | Interactive dashboards | Planned |
+| 11 | Business insight generation | Planned |
+| 12 | Analytical report generation | Planned |
+| 13 | System testing and evaluation | Planned |
+| 14 | Deployment and documentation | Planned |
 
-B.Tech — Artificial Intelligence and Data Science
+### Proposed AI workflow
 
-Python | SQL | Power BI | Excel | Data Analytics
+```mermaid
+flowchart TD
+    A[Dataset profile] --> B[Review cleaning suggestions]
+    B --> C[Apply approved changes]
+    C --> D[Plan analysis]
+    E[Business question] --> D
+    D --> F[Run Python and SQL tools]
+    F --> G{Evidence supports result?}
+    G -->|Yes| H[Explain and visualize]
+    H --> I[Report with evidence]
+    G -->|Retry available| D
+    G -->|Unresolved| J[Report uncertainty]
+```
 
-Exploring Agentic AI for reliable and automated
-data analytics.
+## Author
 
-[![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/siva252005)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/sivasivakumar252005)
-[![Portfolio](https://img.shields.io/badge/Portfolio-000000?style=for-the-badge&logo=googlechrome&logoColor=white)](https://siva252005.github.io/siva-portfolio)
+**Siva S** · Aspiring Data Analyst · B.Tech in Artificial Intelligence and Data Science  
+Final-year project · 2027
 
-</div>
-
----
-
-<div align="center">
-
-Final Year Project — 2027
-
-Developed by **Siva S**
-
-</div>
+[GitHub](https://github.com/siva252005) · [LinkedIn](https://www.linkedin.com/in/sivasivakumar252005) · [Portfolio](https://siva252005.github.io/siva-portfolio)

@@ -1,0 +1,9 @@
+Order,City,Sales,Channel,Notes
+A,Chennai,10,Online,
+B,Salem,20,Online,
+C,,30,Online,
+D,Chennai,40,Online,
+D,Chennai,40,Online,
+E,Salem,50,Online,
+F,Chennai,60,Online,
+G,Salem,500,Online,

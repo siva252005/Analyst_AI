@@ -1,4 +1,3 @@
-
 import streamlit as st
 
 from core.data_loader import (
@@ -7,8 +6,13 @@ from core.data_loader import (
     get_excel_sheets
 )
 
+from core.profiler import render_profile
 
-# Page configuration
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
     page_title="AnalystAI",
     page_icon="📊",
@@ -16,7 +20,10 @@ st.set_page_config(
 )
 
 
-# Sidebar
+# ==========================================
+# SIDEBAR
+# ==========================================
+
 with st.sidebar:
 
     st.title("📊 AnalystAI")
@@ -29,19 +36,28 @@ with st.sidebar:
 
     st.success("Phase 1: Project Setup")
 
-    st.info("Phase 2: Data Ingestion")
+    st.success("Phase 2: Data Ingestion")
+
+    st.info("Phase 3: Data Profiling")
 
     st.divider()
 
-    st.write("Supported File Formats")
+    st.subheader("Supported File Formats")
 
-    st.write("• CSV")
-    st.write("• XLSX")
+    st.write("• CSV (.csv)")
+    st.write("• Excel (.xlsx)")
 
     st.caption("Maximum file size: 50 MB")
 
+    st.divider()
 
-# Main interface
+    st.caption("Developed by Siva S")
+
+
+# ==========================================
+# MAIN INTERFACE
+# ==========================================
+
 st.title("📊 AnalystAI")
 
 st.subheader(
@@ -53,8 +69,18 @@ st.write(
     "the automated analytics workflow."
 )
 
+st.caption(
+    "Calculate • Verify • Explain • "
+    "Visualize • Provide Evidence"
+)
 
-# File upload
+st.divider()
+
+
+# ==========================================
+# FILE UPLOAD
+# ==========================================
+
 uploaded_file = st.file_uploader(
     "Upload your dataset",
     type=["csv", "xlsx"]
@@ -64,6 +90,10 @@ uploaded_file = st.file_uploader(
 if uploaded_file is not None:
 
     try:
+
+        # ==================================
+        # PHASE 2 - FILE VALIDATION
+        # ==================================
 
         extension = validate_file(
             uploaded_file
@@ -83,18 +113,28 @@ if uploaded_file is not None:
                 sheets
             )
 
-        # Load dataset
-        df, metadata = load_dataset(
-            uploaded_file,
-            sheet_name=selected_sheet
-        )
+
+        # ==================================
+        # DATASET LOADING
+        # ==================================
+
+        with st.spinner("Loading dataset..."):
+
+            df, metadata = load_dataset(
+                uploaded_file,
+                sheet_name=selected_sheet
+            )
 
         st.success(
             "Dataset loaded successfully!"
         )
 
-        # Dataset overview
-        st.header("Dataset Overview")
+
+        # ==================================
+        # DATASET OVERVIEW
+        # ==================================
+
+        st.header("📋 Dataset Overview")
 
         col1, col2, col3, col4 = st.columns(4)
 
@@ -105,12 +145,12 @@ if uploaded_file is not None:
 
         col2.metric(
             "Total Columns",
-            metadata["total_columns"]
+            f"{metadata['total_columns']:,}"
         )
 
         col3.metric(
             "Missing Values",
-            metadata["missing_values"]
+            f"{metadata['missing_values']:,}"
         )
 
         col4.metric(
@@ -118,8 +158,14 @@ if uploaded_file is not None:
             f"{metadata['file_size_mb']} MB"
         )
 
-        # Dataset preview
-        st.header("Dataset Preview")
+        st.divider()
+
+
+        # ==================================
+        # DATASET PREVIEW
+        # ==================================
+
+        st.header("📄 Dataset Preview")
 
         preview_rows = st.selectbox(
             "Number of rows to display",
@@ -129,11 +175,22 @@ if uploaded_file is not None:
 
         st.dataframe(
             df.head(preview_rows),
-            use_container_width=True
+            width="stretch"
         )
 
-        # Column information
-        st.header("Column Information")
+        st.caption(
+            f"Displaying {min(preview_rows, len(df))} "
+            f"of {len(df):,} rows."
+        )
+
+        st.divider()
+
+
+        # ==================================
+        # COLUMN INFORMATION
+        # ==================================
+
+        st.header("📑 Column Information")
 
         column_info = (
             df.dtypes.astype(str)
@@ -147,11 +204,18 @@ if uploaded_file is not None:
 
         st.dataframe(
             column_info,
-            use_container_width=True
+            width="stretch",
+            hide_index=True
         )
 
-        # File metadata
-        st.header("Dataset Metadata")
+        st.divider()
+
+
+        # ==================================
+        # DATASET METADATA
+        # ==================================
+
+        st.header("📂 Dataset Metadata")
 
         with st.expander(
             "View complete file metadata"
@@ -159,8 +223,14 @@ if uploaded_file is not None:
 
             st.json(metadata)
 
-        # File integrity
-        st.header("Data Integrity")
+        st.divider()
+
+
+        # ==================================
+        # DATA INTEGRITY
+        # ==================================
+
+        st.header("🔐 Data Integrity")
 
         st.write(
             "SHA-256 Dataset Fingerprint"
@@ -177,6 +247,37 @@ if uploaded_file is not None:
             "future evidence tracking."
         )
 
+        st.divider()
+
+
+        # ==================================
+        # PHASE 3 - AUTOMATED DATA PROFILING
+        # ==================================
+
+        with st.spinner(
+            "Analyzing dataset quality and statistics..."
+        ):
+
+            render_profile(
+                df,
+                metadata
+            )
+
+        st.success(
+            "Data profiling completed successfully!"
+        )
+
+
+    # ======================================
+    # ERROR HANDLING
+    # ======================================
+
+    except ValueError as error:
+
+        st.error(
+            f"Validation Error: {error}"
+        )
+
     except Exception as error:
 
         st.error(
@@ -184,8 +285,49 @@ if uploaded_file is not None:
         )
 
 
+# ==========================================
+# WHEN NO DATASET IS UPLOADED
+# ==========================================
+
 else:
 
     st.info(
         "Upload a CSV or Excel file to begin."
     )
+
+    st.subheader("Available Features")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.markdown(
+            """
+            #### 📂 Data Ingestion
+
+            - CSV and Excel support
+            - File format validation
+            - File size validation
+            - Multiple Excel worksheets
+            - Encoding fallback
+            - Dataset metadata
+            - SHA-256 fingerprint
+            """
+        )
+
+    with col2:
+
+        st.markdown(
+            """
+            #### 🔍 Data Profiling
+
+            - Missing value analysis
+            - Duplicate detection
+            - Column classification
+            - Unique value analysis
+            - Descriptive statistics
+            - Outlier detection
+            - Data quality scoring
+            - Downloadable JSON report
+            """
+        )
