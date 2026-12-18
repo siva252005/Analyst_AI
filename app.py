@@ -11,6 +11,7 @@ from core.cleaning_recommender import (
     render_recommendations
 )
 from core.cleaner import render_cleaning
+from core.univariate import render_univariate
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -41,9 +42,11 @@ with st.sidebar:
 
     st.success("Phase 2: Data Ingestion")
 
-    st.info("Phase 3: Data Profiling")
+    st.success("Phase 3: Data Profiling")
 
-    st.info("Phase 4: Intelligent Data Cleaning")
+    st.success("Phase 4: Intelligent Data Cleaning")
+
+    st.info("Phase 5: Exploratory Data Analysis")
 
     st.divider()
 
@@ -292,18 +295,15 @@ if uploaded_file is not None:
             df,
             metadata
         )
+        # ==================================
+        # PHASE 5 - EXPLORATORY DATA ANALYSIS
+        # ==================================
 
-    except ValueError as error:
-
-        st.error(
-            f"Validation Error: {error}"
-        )
-
-    except Exception as error:
-
-        st.error(
-            f"Unable to process dataset: {error}"
-        )
+        render_univariate(
+            df,
+            cleaned_df,
+            metadata
+        )    
     # ======================================
     # ERROR HANDLING
     # ======================================
