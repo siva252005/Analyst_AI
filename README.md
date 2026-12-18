@@ -20,7 +20,7 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Current release — Phase 4.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
+**Current release — Phase 5.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
 
 The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. AI planning and independent result verification are planned features.
 
@@ -142,6 +142,27 @@ The score rose **19.5 points**, a **24.22% relative increase** (point difference
 
 **Exports.** Cleaned CSV and Excel contain the approved table only, without the Pandas index. CSV prefixes formula-like text with an apostrophe to reduce spreadsheet interpretation. Excel stores these values as literal text. The exported workbook contains one cleaned sheet. The original file stays unchanged.
 
+### Phase 5 — Exploratory data analysis
+
+Use **Analysis source** to switch between the original upload and the approved copy. Without an approved copy, the application analyzes the original table.
+
+- Explore one column using Plotly histograms, box plots, frequency tables and bar charts. Numeric summaries include sample skewness and excess kurtosis.
+- Enable **Compare columns** to explore pairwise correlations, scatter plots colored by a third variable, grouped statistics and category cross-tabulations.
+- **Automated findings and report** summarizes the active table independently of the chart selection. Choose a grouping and measure to compare group means. Open **View supporting calculations** to check counts, denominators, distributions and correlations.
+- Download **HTML** for an offline report with findings and tables or **JSON** for structured evidence. Interactive charts stay in the app. Reports may include category labels, source filename and worksheet. Review them before sharing.
+
+#### Reproduce a finding
+
+Upload [retail.csv](tests/fixtures/retail.csv) and select City and Sales in the report controls. The 240 synthetic orders have mean sales of 985. Chennai has the highest city mean at 1,062 from 60 rows. All four cities tie on order count. Online accounts for 131 of 240 rows (54.58%). Sales and Cost have the strongest screened correlation (r = 0.9780, 240 pairs). The sample was generated with related sales and cost values.
+
+#### Interpretation rules
+
+- Use up to ten numeric fields for the report. If the table has more, the first ten are selected initially. Numeric identifiers may need exclusion.
+- Frequency rankings include text and Boolean fields with up to 20 distinct non-missing values. Shares exclude missing entries and tied leaders are reported together.
+- Positive skew above 0.5 is labeled right-skewed and negative skew below −0.5 is labeled left-skewed. Other defined values are labeled low skew. These are descriptive conventions.
+- Correlations use finite pairs, with at least three pairs for the matrix. Strong relationships require at least ten pairs and absolute Pearson r of 0.70 or higher. These thresholds are screening choices. Correlation cannot prove causation.
+- The original file fingerprint stays the same after cleaning. The source label and approval timestamp distinguish the approved copy. The separate cleaning report contains the action history.
+
 ## How the calculations work
 
 ### Quality score
@@ -192,11 +213,16 @@ flowchart TD
     O -->|Revise| M
     O -->|Yes| P[Compare original and copy]
     P --> Q[Download data and history]
+    G --> R[Select analysis source]
+    P --> R
+    R --> S[Interactive charts]
+    R --> T[Automated findings]
+    T --> U[HTML and JSON reports]
 ```
 
 ## Tests
 
-Run nine profiling and six cleaning tests from the project root with the virtual environment active.
+Run 36 tests covering profiling, cleaning, single-column analysis, relationships and EDA reports from the project root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -221,6 +247,12 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [core/cleaning_recommender.py](core/cleaning_recommender.py) | Rule-based suggestions and priority filters |
 | [core/cleaner.py](core/cleaner.py) | Preview, approval and session history |
 | [core/cleaning_report.py](core/cleaning_report.py) | Quality comparison and CSV, XLSX and JSON exports |
+| [core/univariate.py](core/univariate.py) | Source selection and single-column charts |
+| [core/relationships.py](core/relationships.py) | Group comparisons and correlations |
+| [core/eda_report.py](core/eda_report.py) | Rule-based findings and offline reports |
+| [tests/test_univariate.py](tests/test_univariate.py) | Single-column checks |
+| [tests/test_relationships.py](tests/test_relationships.py) | Comparison checks |
+| [tests/test_eda_report.py](tests/test_eda_report.py) | Findings, exports and source switching |
 | [tests/test_cleaning.py](tests/test_cleaning.py) | Cleaning and export checks |
 | [tests/test_profiler.py](tests/test_profiler.py) | Automated checks using Python unittest |
 | [tests/fixtures/](tests/fixtures/) | Synthetic CSV samples |
@@ -242,8 +274,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 2 | Advanced data ingestion | ✅ Completed |
 | 3 | Automated data profiling | ✅ Completed |
 | 4 | Intelligent data cleaning with approval and change history | ✅ Completed |
-| 5 | Exploratory data analysis | Next |
-| 6 | Business KPIs and SQL analytics | Planned |
+| 5 | Exploratory data analysis | ✅ Completed |
+| 6 | Business KPIs and SQL analytics | Next |
 | 7 | Large language model integration | Planned |
 | 8 | Agent orchestration | Planned |
 | 9 | Independent calculation and evidence checks | Planned |
