@@ -170,3 +170,7 @@ def render_business(data, source, metadata=None):
     from core.sql_analytics import render_sql
 
     render_sql(data, source, mapping, metrics, metadata, issues)
+
+    from core.query_planner import render_planner
+
+    render_planner(data, source, mapping, metrics, metadata)

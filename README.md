@@ -20,9 +20,9 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Phases 1–6 complete.** Python, Pandas and DuckDB perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
+**Phases 1–7 implemented.** Python, Pandas and DuckDB perform the calculations locally. The analytics tools work without a model or API key. An optional Ollama check tests local model generation. The application preserves the input and leaves cleaning decisions to the user.
 
-The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. AI planning and independent result verification are planned features.
+The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. The local planner supports a limited set of questions. Independent verification is planned.
 
 ## Quick start
 
@@ -190,6 +190,45 @@ Enable **Run SQL analytics** and choose a grouping. Under **Business comparisons
 - Try [comparison.csv](tests/fixtures/comparison.csv) with Region and total_sales. North leads with 200. East and South tie at 160. West has zero sales. North is 25% above East, while East is 20% below North.
 - Reports cover up to 2,000 groups. HTML and JSON include the source details, overall KPIs, SQL, mappings, results, warnings and selected comparison. Review sensitive labels before sharing. The fingerprint identifies the original upload. Independent verification is planned for Phase 9.
 
+### Phase 7 — Local model, question planning and explanations
+
+The sidebar can test a local model before a dataset is uploaded. The application sends a fixed two-word response request to Ollama on the Streamlit host. The test never includes dataset contents. The displayed result records the last test. Question planning is available after upload. After approval, the app can explain the calculated result.
+
+1. Install [Ollama for Windows](https://ollama.com/download/windows) on the computer running Streamlit. Open Ollama and a new Command Prompt.
+2. Download [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) with `ollama pull qwen2.5:1.5b`. Check the installed model using `ollama list`.
+3. Launch AnalystAI and click **Test AI connection** in the sidebar. A complete, nonempty assistant reply confirms generation. The exact wording may vary.
+4. If the service is offline, open Ollama and retry. If it times out, close memory-intensive apps and retry. Analytics remain available without Ollama.
+
+The automated connection tests use simulated responses. Run the sidebar check separately to verify your actual installation.
+
+#### Ask AnalystAI
+
+Upload [retail.csv](tests/fixtures/retail.csv) and check the business KPI mappings. Scroll to **Ask AnalystAI** below SQL analytics. Enter one question and click **Generate plan**. Check action, metric, grouping and active table before choosing **Run approved plan**. For comparisons, confirm the two group selections in the desired order.
+
+| Example question | Expected result |
+|---|---|
+| What are total sales? | 236,400 |
+| Which city has the highest revenue? | Chennai, 63,720 |
+| Which city has the lowest sales? | Madurai, 55,770 |
+| Show total sales by category. | Home 92,160, Office 82,800, Books 61,440 |
+| Compare Home and Office sales by Category. | Home minus Office = 9,360 |
+| Which city has the most orders? | Four cities tied at 60 orders each |
+
+The local model receives your typed question, available KPI names and eligible column headers. No dataset rows are attached. The planner offers up to 40 grouping headers with up to 2,000 distinct values each. Questions can contain sensitive information. Use appropriate examples.
+
+The planner validates allowed fields and operations. Python reads overall KPIs and fixed DuckDB queries calculate grouped results. Model-generated SQL or code is never executed. Rankings omit missing labels and undefined values. Comparison differences use first minus second. All rows of the chosen table are in scope. Filters, date ranges and forecasts are unsupported. A model can still misunderstand a question, so rephrase any incorrect proposal. Automated tests simulate the model. Check your installed model separately.
+
+#### Explain an approved result
+
+Select **Explain result** after **Run approved plan**. The approved table stays visible. **Calculation evidence** shows the source, input row count, metric definition, approved plan, column mapping, original file fingerprint and available approval details. For grouped results, expand the supporting SQL to see the query before the final selection.
+
+Ollama chooses between predefined openings and supporting facts using the question, action, metric and allowed options. Python inserts labels and figures from the approved result. The explanation request does not attach calculated rows. Anything typed in the question is included. Free-form model replies are discarded. When the model is unavailable or its selection is invalid, a labelled Python summary appears for the existing result. Generating a new question plan still needs Ollama.
+
+- Compare Home and Office sales by Category on retail.csv. Check the evidence for 92,160 minus 82,800 = 9,360, or 11.30% relative to Office.
+- Rankings preserve ties. Relative differences need a positive baseline and margin differences use percentage points.
+- Change the question to clear the previous answer. Generate and approve a fresh plan for a new question.
+- These summaries describe the calculations. They do not establish causes or independently verify the approved plan. Independent verification is planned for Phase 9.
+
 ## How the calculations work
 
 ### Quality score
@@ -249,7 +288,7 @@ flowchart TD
 
 ## Tests
 
-Run 59 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs and SQL summaries from the project root with the virtual environment active.
+Run 86 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs, SQL summaries, planning and explanations from the project root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -278,6 +317,12 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [tests/test_business_report.py](tests/test_business_report.py) | Ranking, export and interface tests |
 | [core/sql_analytics.py](core/sql_analytics.py) | DuckDB overall and grouped summaries |
 | [tests/test_sql_analytics.py](tests/test_sql_analytics.py) | SQL results and source selection |
+| [core/explanations.py](core/explanations.py) | Controlled AI-assisted summaries and calculation evidence |
+| [tests/test_explanations.py](tests/test_explanations.py) | Ties, differences, invalid replies, fallback and reset |
+| [core/query_planner.py](core/query_planner.py) | Local structured plans and user-approved execution |
+| [tests/test_query_planner.py](tests/test_query_planner.py) | Model response checks, calculations and review flow |
+| [core/llm_client.py](core/llm_client.py) | Local Ollama connection and fixed prompt check |
+| [tests/test_llm_client.py](tests/test_llm_client.py) | Offline model connection and sidebar tests |
 | [core/business.py](core/business.py) | Field suggestions, metric calculations and business KPI cards |
 | [tests/test_business.py](tests/test_business.py) | Column mapping, invalid inputs, KPI and source selection checks |
 | [core/univariate.py](core/univariate.py) | Source selection and single-column charts |
@@ -309,8 +354,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 4 | Intelligent data cleaning with approval and change history | ✅ Completed |
 | 5 | Exploratory data analysis | ✅ Completed |
 | 6 | Business KPIs, SQL analytics and comparison reports | ✅ Completed |
-| 7 | Large language model integration | Next |
-| 8 | Agent orchestration | Planned |
+| 7 | Large language model integration | ✅ Completed |
+| 8 | Agent orchestration | Next |
 | 9 | Independent calculation and evidence checks | Planned |
 | 10 | Interactive dashboards | Planned |
 | 11 | Business insight generation | Planned |

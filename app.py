@@ -1,3 +1,4 @@
+from core.llm_client import render_llm_check
 import streamlit as st
 
 from core.data_loader import (
@@ -12,6 +13,7 @@ from core.cleaning_recommender import (
 )
 from core.cleaner import render_cleaning
 from core.univariate import render_univariate
+from core.llm_client import render_llm_check
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -48,7 +50,13 @@ with st.sidebar:
 
     st.success("Phase 5: Exploratory Data Analysis")
 
-    st.info("Phase 6: Business Analytics Engine")
+    st.success("Phase 6: Business Analytics Engine")
+
+    st.success("Phase 7: LLM Integration")
+
+    st.divider()
+
+    render_llm_check()
 
     st.divider()
 
