@@ -46,7 +46,9 @@ with st.sidebar:
 
     st.success("Phase 4: Intelligent Data Cleaning")
 
-    st.info("Phase 5: Exploratory Data Analysis")
+    st.success("Phase 5: Exploratory Data Analysis")
+
+    st.info("Phase 6: Business Analytics Engine")
 
     st.divider()
 

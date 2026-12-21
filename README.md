@@ -20,7 +20,7 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Current release — Phase 5.** Python and Pandas perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
+**Phases 1–6 complete.** Python, Pandas and DuckDB perform the calculations locally. No model or API key is required. The application preserves the input and leaves cleaning decisions to the user.
 
 The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. AI planning and independent result verification are planned features.
 
@@ -163,6 +163,33 @@ Upload [retail.csv](tests/fixtures/retail.csv) and select City and Sales in the 
 - Correlations use finite pairs, with at least three pairs for the matrix. Strong relationships require at least ten pairs and absolute Pearson r of 0.70 or higher. These thresholds are screening choices. Correlation cannot prove causation.
 - The original file fingerprint stays the same after cleaning. The source label and approval timestamp distinguish the approved copy. The separate cleaning report contains the action history.
 
+### Phase 6 — Business analytics engine
+
+The **Business KPIs** section uses the same original or approved table as exploratory analysis. Matching column names suggest roles. Review the suggestions and select any ambiguous fields manually. Choose **Skip** to exclude a role. DuckDB runs SQL summaries locally. Compare groups and export the results in HTML and JSON.
+
+- Use row amounts in one currency. Do not sum unit prices or order totals repeated on each line.
+- Orders and customers count distinct IDs after trimming spaces. Average order value divides total sales by distinct orders.
+- Sales less cost subtracts total cost from total sales. Margin divides this difference by positive total sales and multiplies by 100. The interpretation depends on what the cost column includes.
+- Missing IDs or invalid amounts suppress dependent measures. Duplicate rows contribute to totals until removed in an approved copy. Calculations use floating point and display two decimal places.
+- Try [order_lines.csv](tests/fixtures/order_lines.csv). Four rows represent three orders, two customers, sales of 450 and an average order value of 150. With [retail.csv](tests/fixtures/retail.csv), expect 240 orders, sales of 236,400 and an average order value of 985.
+
+#### SQL analytics with DuckDB
+
+Ensure `duckdb` is in requirements.txt and run `python -m pip install -r requirements.txt`. Turn on **Run SQL analytics** below the KPI cards. Choose **Overall** or a grouping field. Expand **View SQL and column mapping** to inspect the query and its input aliases.
+
+The query reads a temporary in-memory table using the selected dataset and valid KPI fields. It includes missing group labels and sorts groups by descending sales, or row count if sales is unavailable. Each group counts distinct IDs separately. An order spanning two groups can count once in each. Margin is blank for nonpositive sales. These SQL calculations share the KPI input preparation and do not independently validate the field choices.
+
+Try [sql_orders.csv](tests/fixtures/sql_orders.csv). Five lines represent four orders, three customers and 450 in sales. Average order value is 112.50. Group by City to see Chennai (250), Salem (200) and a missing label (0). The last group has cost 10 and no defined margin.
+
+#### Compare groups and export results
+
+Enable **Run SQL analytics** and choose a grouping. Under **Business comparisons and reports**, select **Rank by**, **Group A** and **Baseline B**. Overall mode exports the summary without a pair comparison.
+
+- The largest value ranks first, even for cost. A higher rank does not always indicate better performance. Ties share the same rank and missing measures remain unranked.
+- Difference = A − B. Relative difference = 100 × (A − B) / B for positive baselines. Margin comparisons use percentage points.
+- Try [comparison.csv](tests/fixtures/comparison.csv) with Region and total_sales. North leads with 200. East and South tie at 160. West has zero sales. North is 25% above East, while East is 20% below North.
+- Reports cover up to 2,000 groups. HTML and JSON include the source details, overall KPIs, SQL, mappings, results, warnings and selected comparison. Review sensitive labels before sharing. The fingerprint identifies the original upload. Independent verification is planned for Phase 9.
+
 ## How the calculations work
 
 ### Quality score
@@ -222,7 +249,7 @@ flowchart TD
 
 ## Tests
 
-Run 36 tests covering profiling, cleaning, single-column analysis, relationships and EDA reports from the project root with the virtual environment active.
+Run 59 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs and SQL summaries from the project root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -247,6 +274,12 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [core/cleaning_recommender.py](core/cleaning_recommender.py) | Rule-based suggestions and priority filters |
 | [core/cleaner.py](core/cleaner.py) | Preview, approval and session history |
 | [core/cleaning_report.py](core/cleaning_report.py) | Quality comparison and CSV, XLSX and JSON exports |
+| [core/business_report.py](core/business_report.py) | Rankings, differences and offline HTML and JSON reports |
+| [tests/test_business_report.py](tests/test_business_report.py) | Ranking, export and interface tests |
+| [core/sql_analytics.py](core/sql_analytics.py) | DuckDB overall and grouped summaries |
+| [tests/test_sql_analytics.py](tests/test_sql_analytics.py) | SQL results and source selection |
+| [core/business.py](core/business.py) | Field suggestions, metric calculations and business KPI cards |
+| [tests/test_business.py](tests/test_business.py) | Column mapping, invalid inputs, KPI and source selection checks |
 | [core/univariate.py](core/univariate.py) | Source selection and single-column charts |
 | [core/relationships.py](core/relationships.py) | Group comparisons and correlations |
 | [core/eda_report.py](core/eda_report.py) | Rule-based findings and offline reports |
@@ -275,8 +308,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 3 | Automated data profiling | ✅ Completed |
 | 4 | Intelligent data cleaning with approval and change history | ✅ Completed |
 | 5 | Exploratory data analysis | ✅ Completed |
-| 6 | Business KPIs and SQL analytics | Next |
-| 7 | Large language model integration | Planned |
+| 6 | Business KPIs, SQL analytics and comparison reports | ✅ Completed |
+| 7 | Large language model integration | Next |
 | 8 | Agent orchestration | Planned |
 | 9 | Independent calculation and evidence checks | Planned |
 | 10 | Interactive dashboards | Planned |

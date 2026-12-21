@@ -1,0 +1,6 @@
+Order ID,Customer ID,City,Sales,Cost,Units
+A,C1,Chennai,100,60,2
+A,C1,Chennai,50,30,1
+B,C2,Salem,200,120,4
+C,C1,Chennai,100,90,1
+D,C3,,0,10,1

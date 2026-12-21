@@ -1,0 +1,6 @@
+Order,Region,Sales,Cost
+A,North,120,80
+B,North,80,40
+C,South,160,120
+D,East,160,80
+E,West,0,10

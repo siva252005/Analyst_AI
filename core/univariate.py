@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from core.business import render_business
 from core.eda_report import render_eda_report
 from core.profiler import column_kind
 from core.relationships import render_relationships
@@ -142,6 +143,7 @@ def render_univariate(df, cleaned_df=None, metadata=None):
     kinds = {col: column_kind(data[col]) for col in data}
     render_charts(data, kinds)
     render_eda_report(data, source, metadata, kinds)
+    render_business(data, source, metadata)
 
 
 def render_charts(data, kinds):
