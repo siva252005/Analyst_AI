@@ -7,7 +7,7 @@ import duckdb
 import pandas as pd
 
 from core.llm_client import MODEL, ModelError, _request
-from core.sql_analytics import run_summary
+from core.agent import TOOLS, record, run_agent, show_history, summarize
 
 
 MEASURES = {
@@ -102,31 +102,8 @@ def mentioned(labels, question):
 
 def execute(data, mapping, metrics, plan, pair=()):
     validate(plan, *choices_for(data, mapping, metrics))
-    action, metric = plan["action"], plan["metric"]
-    if action == "overall":
-        return pd.DataFrame({metric: [metrics[metric]]}), None, None
-
-    table, sql = run_summary(data, mapping, metrics, plan["group_by"])
-    measure = MEASURES[metric]
-    result = table[["group_label", measure]].copy()
-    result.columns = ["Group", metric]
-    delta = None
-    if action == "compare":
-        if len(pair) != 2 or pair[0] == pair[1]:
-            raise ValueError("Choose two different groups.")
-        result = result.set_index("Group").reindex(list(pair)).reset_index()
-        if result[metric].isna().any():
-            raise ValueError("Both groups need a defined value.")
-        delta = float(result.iloc[0, 1]) - float(result.iloc[1, 1])
-    elif action in ("highest", "lowest"):
-        valid = result.dropna()
-        if valid.empty:
-            raise ValueError("No named groups have a defined value.")
-        target = valid[metric].max() if action == "highest" else valid[metric].min()
-        result = valid[valid[metric] == target]
-    else:
-        result = result.sort_values(metric, ascending=False, kind="stable")
-    return result, delta, sql
+    _, tool = TOOLS[plan["action"]]
+    return tool(data, mapping, metrics, plan, pair, MEASURES)
 
 
 def render_planner(data, source, mapping, metrics, metadata):
@@ -138,12 +115,30 @@ def render_planner(data, source, mapping, metrics, metadata):
         "Local Ollama receives your question, available metric names and eligible "
         "column headers. No table rows are attached. Avoid sensitive text."
     )
+    automatic = st.toggle("Agent mode", key="enable_agent")
+    if automatic:
+        st.caption("Phase 8 · Review one plan. The agent runs the calculation and explanation together.")
+        with st.expander("Available agent tools"):
+            for action, (name, _) in TOOLS.items():
+                st.text(f"{action} → {name}")
+            st.caption("Available metrics depend on the selected KPI fields.")
     question = st.text_input("Business question", max_chars=400,
                              placeholder="Which city has the highest sales?")
     state = st.session_state
     approval = (state.get("approved_cleaning") or {}).get("report", {}).get("approved_utc")
     context = (metadata.get("file_hash"), metadata.get("sheet_name"), source,
-               approval, tuple(mapping.items()), tuple(metrics.items()), len(data), question)
+               approval, tuple(mapping.items()), tuple(metrics.items()), len(data), tuple(data.columns))
+    if state.get("agent_scope") != context:
+        state.agent_scope = context
+        state.agent_history = []
+    history = state.agent_history
+    evidence_context = {
+        "file": metadata.get("file_name"), "sha256": metadata.get("file_hash"),
+        "sheet": metadata.get("sheet_name"), "source": source,
+        "approved_utc": approval if source == "Approved copy" else None,
+        "rows": len(data), "mapping": mapping,
+    }
+    context += (question, automatic)
     if state.get("planner_context") != context:
         state.planner_context = context
         state.pop("proposal", None)
@@ -160,14 +155,20 @@ def render_planner(data, source, mapping, metrics, metadata):
                 state.proposal = propose(question, measures, groups)
         except (ValueError, ModelError) as error:
             st.warning(str(error))
+            if automatic:
+                record(history, question, "Planning failed", ["Review question or restart Ollama"])
         state.planner_version = state.get("planner_version", 0) + 1
 
     plan = state.get("proposal")
     if not plan:
+        if automatic:
+            show_history(history, evidence_context)
         return
 
     st.subheader("Review the proposed plan")
     st.json(plan)
+    if automatic:
+        st.text("Planned tool: " + TOOLS[plan["action"]][0])
     st.caption(
         f"{source} · {len(data):,} rows · All rows, no filters. "
         "Rankings exclude missing labels and undefined values. All tied leaders are shown."
@@ -186,6 +187,8 @@ def render_planner(data, source, mapping, metrics, metadata):
         second = st.selectbox("Second group", labels, key=f"plan_b_{version}",
                               index=labels.index(hits[1]) if len(hits) == 2 else None)
         if first is None or second is None or first == second:
+            state.pop("approved_answer", None)
+            state.pop("answer_text", None)
             st.info("Select two distinct groups to continue.")
             return
         pair = (first, second)
@@ -199,13 +202,21 @@ def render_planner(data, source, mapping, metrics, metadata):
         state.pop("answer_text", None)
         state.approved_run_key = run_key
 
-    if st.button("Run approved plan"):
+    if st.button("Approve and run agent" if automatic else "Run approved plan"):
         state.pop("approved_answer", None)
         state.pop("answer_text", None)
         try:
-            result, delta, sql = execute(data, mapping, metrics, plan, pair)
+            if automatic:
+                with st.spinner("Calculating and preparing the explanation..."):
+                    answer, summary = run_agent(data, mapping, metrics, question, plan, pair, history)
+                result, delta, sql = answer
+                state.answer_text = summary
+            else:
+                result, delta, sql = execute(data, mapping, metrics, plan, pair)
         except (ValueError, TypeError, OverflowError, duckdb.Error) as error:
             st.warning(str(error))
+            if automatic:
+                show_history(history, evidence_context)
             return
         state.approved_answer = (result, delta, sql)
 
@@ -221,6 +232,16 @@ def render_planner(data, source, mapping, metrics, metadata):
         else:
             st.caption("Source: Python KPI cards for the active table.")
 
+        if automatic and state.answer_text[0] == "Fallback summary":
+            st.caption("Restart Ollama and retry the wording without repeating the calculation.")
+            if st.button("Retry explanation"):
+                state.answer_text = summarize(question, plan, result)
+                record(history, question, state.answer_text[0],
+                       ["Reused approved result", state.answer_text[0]], plan, pair)
         render_explanation(
-            result, plan, question, source, len(data), metadata, mapping, approval
+            result, plan, question, source, len(data), metadata, mapping, approval,
+            automatic=automatic,
         )
+
+    if automatic:
+        show_history(history, evidence_context)

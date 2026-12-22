@@ -136,7 +136,7 @@ def choose_wording(question, plan, leads, details):
         raise ModelError("The model returned an unsupported explanation.") from error
 
 
-def render_explanation(result, plan, question, source, rows, metadata, mapping, approval):
+def render_explanation(result, plan, question, source, rows, metadata, mapping, approval, automatic=False):
     import streamlit as st
 
     st.subheader("Explain this result")
@@ -147,7 +147,7 @@ def render_explanation(result, plan, question, source, rows, metadata, mapping, 
         return
 
     st.caption("Ollama selects wording and context. Python fills in the calculated values.")
-    if st.button("Explain result"):
+    if not automatic and st.button("Explain result"):
         try:
             with st.spinner("Choosing an explanation..."):
                 text = choose_wording(question, plan, leads, details)

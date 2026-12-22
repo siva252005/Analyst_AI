@@ -20,7 +20,7 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Phases 1–7 implemented.** Python, Pandas and DuckDB perform the calculations locally. The analytics tools work without a model or API key. An optional Ollama check tests local model generation. The application preserves the input and leaves cleaning decisions to the user.
+**Phases 1–8 implemented.** Python, Pandas and DuckDB perform the calculations locally. The analytics tools work without a model or API key. An optional Ollama check tests local model generation. The application preserves the input and leaves cleaning decisions to the user.
 
 The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. The local planner supports a limited set of questions. Independent verification is planned.
 
@@ -229,6 +229,27 @@ Ollama chooses between predefined openings and supporting facts using the questi
 - Change the question to clear the previous answer. Generate and approve a fresh plan for a new question.
 - These summaries describe the calculations. They do not establish causes or independently verify the approved plan. Independent verification is planned for Phase 9.
 
+### Phase 8 — Agent orchestration
+
+Upload [agent_orders.csv](tests/fixtures/agent_orders.csv), confirm the KPI mappings and enable **Agent mode** under **Ask AnalystAI**. The toggle starts off so the manual controls remain available. The SQL analytics toggle can stay off.
+
+1. Ask “Which city has the highest sales?” and select **Generate plan**.
+2. Check for highest, Total sales and City. Check the planned tool. If the plan is wrong, rephrase the question.
+3. Select **Approve and run agent**. The app validates the approved action, uses a registered calculation and prepares an explanation. Expect Chennai with 300. Open the supporting SQL and calculation evidence.
+4. Open **Agent history** to see the steps. Save the JSON before switching tables if needed.
+
+| Question | Expected result |
+|---|---|
+| What are total sales? | 700 using the Python KPI |
+| How many unique orders are there? | 4 distinct IDs across 5 rows |
+| Which city has the lowest sales? | Madurai and Salem tied at 200 |
+| Compare Home and Books sales by Category. | Home 500 minus Books 200 gives 300 |
+| Show total sales by City. | Chennai 300, Madurai 200, Salem 200 |
+
+The registry supports one approved analytical request per run. It maps overall requests to a Python KPI and grouped requests to fixed DuckDB queries. The application then prepares evidence and an explanation. It does not execute model-generated code or independently verify figures. Phase 9 will address independent checks.
+
+If Ollama stops after planning, an approved calculation can still produce a fallback summary. **Retry explanation** reuses the existing result after Ollama restarts. Planning failures require a new plan. The session keeps up to 20 events, including failed plans and retries. A change of source, worksheet, approval, or KPI mapping resets the history when the planner processes the new context. **Clear agent history** removes the log, leaving the current result visible. Exported history contains questions, selected groups and source details. Review it before sharing.
+
 ## How the calculations work
 
 ### Quality score
@@ -288,7 +309,7 @@ flowchart TD
 
 ## Tests
 
-Run 86 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs, SQL summaries, planning and explanations from the project root with the virtual environment active.
+Run 95 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs, SQL summaries, planning, explanations and agent orchestration from the project root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -319,6 +340,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [tests/test_sql_analytics.py](tests/test_sql_analytics.py) | SQL results and source selection |
 | [core/explanations.py](core/explanations.py) | Controlled AI-assisted summaries and calculation evidence |
 | [tests/test_explanations.py](tests/test_explanations.py) | Ties, differences, invalid replies, fallback and reset |
+| [core/agent.py](core/agent.py) | Tool registry, approved workflow, fallback and session history |
+| [tests/test_agent.py](tests/test_agent.py) | Routing, approvals, ties, failure recovery and history checks |
 | [core/query_planner.py](core/query_planner.py) | Local structured plans and user-approved execution |
 | [tests/test_query_planner.py](tests/test_query_planner.py) | Model response checks, calculations and review flow |
 | [core/llm_client.py](core/llm_client.py) | Local Ollama connection and fixed prompt check |
@@ -355,8 +378,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 5 | Exploratory data analysis | ✅ Completed |
 | 6 | Business KPIs, SQL analytics and comparison reports | ✅ Completed |
 | 7 | Large language model integration | ✅ Completed |
-| 8 | Agent orchestration | Next |
-| 9 | Independent calculation and evidence checks | Planned |
+| 8 | Agent orchestration | ✅ Completed |
+| 9 | Independent calculation and evidence checks | Next |
 | 10 | Interactive dashboards | Planned |
 | 11 | Business insight generation | Planned |
 | 12 | Analytical report generation | Planned |

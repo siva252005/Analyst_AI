@@ -54,6 +54,8 @@ with st.sidebar:
 
     st.success("Phase 7: LLM Integration")
 
+    st.success("Phase 8: Agent Orchestration")
+
     st.divider()
 
     render_llm_check()
