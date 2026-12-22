@@ -20,9 +20,9 @@
 
 AnalystAI helps an analyst inspect a dataset before deciding what to clean. Upload a CSV or select an Excel worksheet to see missing values, repeated records, constant columns and unusual numeric values. Download a JSON profile to keep the results alongside the source file fingerprint.
 
-**Phases 1–8 implemented.** Python, Pandas and DuckDB perform the calculations locally. The analytics tools work without a model or API key. An optional Ollama check tests local model generation. The application preserves the input and leaves cleaning decisions to the user.
+**Phases 1–9 implemented.** Python, Pandas and DuckDB perform the calculations locally. The analytics tools work without a model or API key. An optional Ollama check tests local model generation. The application preserves the input and leaves cleaning decisions to the user.
 
-The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. The local planner supports a limited set of questions. Independent verification is planned.
+The longer-term goal is to let users ask business questions in plain language, execute Python and SQL tools, verify metric definitions and calculations, and trace each finding back to the data. The local planner supports a limited set of questions. Approved calculations now include an arithmetic cross-check.
 
 ## Quick start
 
@@ -188,7 +188,7 @@ Enable **Run SQL analytics** and choose a grouping. Under **Business comparisons
 - The largest value ranks first, even for cost. A higher rank does not always indicate better performance. Ties share the same rank and missing measures remain unranked.
 - Difference = A − B. Relative difference = 100 × (A − B) / B for positive baselines. Margin comparisons use percentage points.
 - Try [comparison.csv](tests/fixtures/comparison.csv) with Region and total_sales. North leads with 200. East and South tie at 160. West has zero sales. North is 25% above East, while East is 20% below North.
-- Reports cover up to 2,000 groups. HTML and JSON include the source details, overall KPIs, SQL, mappings, results, warnings and selected comparison. Review sensitive labels before sharing. The fingerprint identifies the original upload. Independent verification is planned for Phase 9.
+- Reports cover up to 2,000 groups. HTML and JSON include the source details, overall KPIs, SQL, mappings, results, warnings and selected comparison. Review sensitive labels before sharing. The fingerprint identifies the original upload. Phase 9 checks approved Ask AnalystAI calculations.
 
 ### Phase 7 — Local model, question planning and explanations
 
@@ -227,7 +227,7 @@ Ollama chooses between predefined openings and supporting facts using the questi
 - Compare Home and Office sales by Category on retail.csv. Check the evidence for 92,160 minus 82,800 = 9,360, or 11.30% relative to Office.
 - Rankings preserve ties. Relative differences need a positive baseline and margin differences use percentage points.
 - Change the question to clear the previous answer. Generate and approve a fresh plan for a new question.
-- These summaries describe the calculations. They do not establish causes or independently verify the approved plan. Independent verification is planned for Phase 9.
+- These summaries describe the calculations. They do not establish causes or independently verify the approved plan. Phase 9 checks approved Ask AnalystAI calculations.
 
 ### Phase 8 — Agent orchestration
 
@@ -246,9 +246,38 @@ Upload [agent_orders.csv](tests/fixtures/agent_orders.csv), confirm the KPI mapp
 | Compare Home and Books sales by Category. | Home 500 minus Books 200 gives 300 |
 | Show total sales by City. | Chennai 300, Madurai 200, Salem 200 |
 
-The registry supports one approved analytical request per run. It maps overall requests to a Python KPI and grouped requests to fixed DuckDB queries. The application then prepares evidence and an explanation. It does not execute model-generated code or independently verify figures. Phase 9 will address independent checks.
+The registry supports one approved analytical request per run. It maps overall requests to a Python KPI and grouped requests to fixed DuckDB queries. The application then prepares evidence and an explanation. It executes fixed tools and checks approved figures before explaining them.
 
 If Ollama stops after planning, an approved calculation can still produce a fallback summary. **Retry explanation** reuses the existing result after Ollama restarts. Planning failures require a new plan. The session keeps up to 20 events, including failed plans and retries. A change of source, worksheet, approval, or KPI mapping resets the history when the planner processes the new context. **Clear agent history** removes the log, leaving the current result visible. Exported history contains questions, selected groups and source details. Review it before sharing.
+
+### Phase 9 — Self-verification engine
+
+Every approved **Ask AnalystAI** calculation in manual or agent mode runs a Python recalculation over the active table and a DuckDB summary. Both share the selected table, column mapping and metric definition. Python uses direct sums and distinct ID sets. The SQL check reuses the grouped analytics query. The gate compares engine values, returned groups, ties, selected order and comparison differences before enabling an explanation.
+
+| Status | Behavior |
+|---|---|
+| Verified | The arithmetic agrees. The result and explanation are available. |
+| Mismatch | A value or group check failed. Review the diagnostic evidence before retrying. |
+| Unverified | A check could not finish or no defined value could be checked. Review the input and rerun. |
+
+Counts and labels must agree exactly. Other values allow an absolute difference of 0.000001. Undefined margins remain null when sales are nonpositive. Both engines must agree on undefined cells. If no values are defined, the check cannot pass. Rankings preserve exact ties. A primary calculation that fails before verification can start displays its own error.
+
+Open **Verification evidence** to preview up to 20 checks and download the full JSON. The report contains the source context, groups, plan, mapping, timestamp and SQL. Review it for sensitive information before sharing. The verification status applies to the approved calculation only. It cannot validate source accuracy, inferred intent, business definitions, prose or the standalone dashboards and exports.
+
+#### Reproduce the checks
+
+Upload [verification.csv](tests/fixtures/verification.csv) with Ollama running. Check the proposed operation and metric before approving.
+
+| Question | Expected result |
+|---|---|
+| What are total sales? | 450 |
+| How many unique orders are there? | 4 across 5 rows |
+| What is the average order value? | 112.50 |
+| Which city has the highest sales? | Chennai and Salem, 200 each |
+| Compare Home and Books sales by Category. | 320 minus 130 = 190 |
+| Show margin by City. | Coimbatore has zero sales and an undefined margin |
+
+Run `python -m unittest discover -s tests -p test_verification.py -v` for 12 checks. Tests deliberately simulate a wrong result, lost ties, reversed groups, an incorrect difference and an unavailable engine. Production data is unchanged.
 
 ## How the calculations work
 
@@ -309,7 +338,7 @@ flowchart TD
 
 ## Tests
 
-Run 95 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs, SQL summaries, planning, explanations and agent orchestration from the project root with the virtual environment active.
+Run 107 tests covering profiling, cleaning, single-column analysis, relationships, EDA reports, business KPIs, SQL summaries, planning, explanations, agent orchestration and numerical verification from the project root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
@@ -340,6 +369,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | [tests/test_sql_analytics.py](tests/test_sql_analytics.py) | SQL results and source selection |
 | [core/explanations.py](core/explanations.py) | Controlled AI-assisted summaries and calculation evidence |
 | [tests/test_explanations.py](tests/test_explanations.py) | Ties, differences, invalid replies, fallback and reset |
+| [core/verification.py](core/verification.py) | Recalculation, comparison, publication gate and JSON evidence |
+| [tests/test_verification.py](tests/test_verification.py) | Agreement, injected errors, ties, missing values and UI recovery |
 | [core/agent.py](core/agent.py) | Tool registry, approved workflow, fallback and session history |
 | [tests/test_agent.py](tests/test_agent.py) | Routing, approvals, ties, failure recovery and history checks |
 | [core/query_planner.py](core/query_planner.py) | Local structured plans and user-approved execution |
@@ -379,8 +410,8 @@ The tests cover scoring, column classification, descriptive statistics, text-onl
 | 6 | Business KPIs, SQL analytics and comparison reports | ✅ Completed |
 | 7 | Large language model integration | ✅ Completed |
 | 8 | Agent orchestration | ✅ Completed |
-| 9 | Independent calculation and evidence checks | Next |
-| 10 | Interactive dashboards | Planned |
+| 9 | Independent calculation and evidence checks | ✅ Completed |
+| 10 | Interactive dashboards | Next |
 | 11 | Business insight generation | Planned |
 | 12 | Analytical report generation | Planned |
 | 13 | System testing and evaluation | Planned |

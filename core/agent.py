@@ -8,6 +8,7 @@ import duckdb
 import pandas as pd
 
 from core import explanations
+from core.verification import require_match
 from core.llm_client import ModelError
 from core.sql_analytics import run_summary
 
@@ -75,17 +76,21 @@ def summarize(question, plan, result):
         return "Fallback summary", leads[0] + " " + details.get("gap", details["method"])
 
 
-def run_agent(data, mapping, metrics, question, plan, pair, history):
+def run_agent(data, mapping, metrics, question, plan, pair, history, audit=None):
     # Imported here to keep both UI modes on the same validation path.
     from core.query_planner import execute
 
+    if audit is None:
+        audit = {}
     steps = ["User approved the plan"]
     try:
         answer = execute(data, mapping, metrics, plan, pair)
         steps.extend(["Plan validated", TOOLS[plan["action"]][0], "Evidence prepared"])
+        require_match(data, mapping, metrics, plan, pair, answer, audit)
+        steps.append("Verified with Python and DuckDB")
         summary = summarize(question, plan, answer[0])
     except (ValueError, TypeError, OverflowError, duckdb.Error):
-        record(history, question, "Failed", steps + ["Stopped before publishing"], plan, pair)
+        record(history, question, audit.get("status", "Failed"), steps + ["Stopped before publishing"], plan, pair)
         raise
 
     steps.append(summary[0])

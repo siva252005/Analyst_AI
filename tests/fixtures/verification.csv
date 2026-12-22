@@ -1,0 +1,6 @@
+Order,Customer ID,City,Category,Sales,Cost,Units
+A,C1,Chennai,Home,120,70,2
+A,C1,Chennai,Books,80,40,1
+B,C2,Salem,Home,200,130,3
+C,C3,Madurai,Books,50,40,1
+D,C2,Coimbatore,Books,0,10,1

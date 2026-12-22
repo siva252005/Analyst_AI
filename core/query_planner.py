@@ -6,6 +6,7 @@ import re
 import duckdb
 import pandas as pd
 
+from core.verification import require_match, show_verification, VerificationBlocked
 from core.llm_client import MODEL, ModelError, _request
 from core.agent import TOOLS, record, run_agent, show_history, summarize
 
@@ -142,11 +143,13 @@ def render_planner(data, source, mapping, metrics, metadata):
     if state.get("planner_context") != context:
         state.planner_context = context
         state.pop("proposal", None)
+        state.pop("verification", None)
         state.pop("approved_answer", None)
         state.pop("answer_text", None)
 
     if st.button("Generate plan", disabled=not question.strip()):
         state.pop("proposal", None)
+        state.pop("verification", None)
         state.pop("approved_answer", None)
         state.pop("answer_text", None)
         measures, groups = choices_for(data, mapping, metrics)
@@ -187,6 +190,7 @@ def render_planner(data, source, mapping, metrics, metadata):
         second = st.selectbox("Second group", labels, key=f"plan_b_{version}",
                               index=labels.index(hits[1]) if len(hits) == 2 else None)
         if first is None or second is None or first == second:
+            state.pop("verification", None)
             state.pop("approved_answer", None)
             state.pop("answer_text", None)
             st.info("Select two distinct groups to continue.")
@@ -198,27 +202,39 @@ def render_planner(data, source, mapping, metrics, metadata):
     # Invalidate the result when the plan or the comparison selection changes.
     run_key = (state.planner_version, tuple(pair))
     if state.get("approved_run_key") != run_key:
+        state.pop("verification", None)
         state.pop("approved_answer", None)
         state.pop("answer_text", None)
         state.approved_run_key = run_key
 
     if st.button("Approve and run agent" if automatic else "Run approved plan"):
+        state.pop("verification", None)
         state.pop("approved_answer", None)
         state.pop("answer_text", None)
+        audit = {"context": evidence_context}
         try:
             if automatic:
                 with st.spinner("Calculating and preparing the explanation..."):
-                    answer, summary = run_agent(data, mapping, metrics, question, plan, pair, history)
+                    answer, summary = run_agent(data, mapping, metrics, question, plan, pair, history, audit)
                 result, delta, sql = answer
                 state.answer_text = summary
             else:
-                result, delta, sql = execute(data, mapping, metrics, plan, pair)
+                answer = execute(data, mapping, metrics, plan, pair)
+                require_match(data, mapping, metrics, plan, pair, answer, audit)
+                result, delta, sql = answer
+        except VerificationBlocked:
+            state.verification = audit
         except (ValueError, TypeError, OverflowError, duckdb.Error) as error:
             st.warning(str(error))
             if automatic:
                 show_history(history, evidence_context)
             return
-        state.approved_answer = (result, delta, sql)
+        else:
+            state.verification = audit
+            state.approved_answer = (result, delta, sql)
+
+    if "verification" in state:
+        show_verification(state.verification)
 
     if "approved_answer" in state:
         result, delta, sql = state.approved_answer
