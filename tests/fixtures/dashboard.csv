@@ -1,0 +1,9 @@
+Order,Date,City,Category,Sales,Cost,Units
+A,2026-01-01,Chennai,Home,120,70,2
+A,2026-01-01,Chennai,Books,80,40,1
+B,2026-01-01,Salem,Home,200,130,3
+C,2026-01-02,Madurai,Books,50,40,1
+D,2026-01-02,Salem,Books,150,90,2
+E,2026-01-03,Chennai,Home,300,180,4
+F,2026-01-03,Madurai,Home,100,70,1
+G,2026-01-03,Salem,Books,0,10,1

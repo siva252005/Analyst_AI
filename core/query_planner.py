@@ -111,6 +111,10 @@ def render_planner(data, source, mapping, metrics, metadata):
     import streamlit as st
 
     st.divider()
+    from core.dashboard import render_dashboard, render_chart
+
+    render_dashboard(data, mapping, source, metadata)
+    st.divider()
     st.header("Ask AnalystAI")
     st.caption(
         "Local Ollama receives your question, available metric names and eligible "
@@ -239,6 +243,12 @@ def render_planner(data, source, mapping, metrics, metadata):
     if "approved_answer" in state:
         result, delta, sql = state.approved_answer
         st.dataframe(result, hide_index=True, width="stretch")
+        if state.verification["status"] == "Verified" and st.toggle(
+            "Show verified chart", key=f"verified_chart_{state.planner_version}"
+        ):
+            render_chart(result, plan["metric"], plan["group_by"],
+                         f"{source} · {plan['action']} · {len(data):,} input rows",
+                         f"answer_{state.planner_version}")
         if delta is not None:
             unit = " percentage points" if plan["metric"] == "Margin (%)" else ""
             st.write(f"First minus second = {delta:+,.2f}{unit}")

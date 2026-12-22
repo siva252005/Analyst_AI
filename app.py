@@ -57,7 +57,9 @@ with st.sidebar:
     st.success("Phase 8: Agent Orchestration")
 
     st.success("Phase 9: Self-Verification Engine")
-    
+
+    st.success("Phase 10: Visualization and Dashboard")
+        
     st.divider()
 
     render_llm_check()
